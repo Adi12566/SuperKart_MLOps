@@ -1,0 +1,13 @@
+{
+  "best_params": {
+    "model__n_estimators": 220,
+    "model__min_samples_split": 5,
+    "model__min_samples_leaf": 2,
+    "model__max_depth": 20
+  },
+  "test_metrics": {
+    "MAE": 104.68771192707845,
+    "RMSE": 277.8734494603217,
+    "R2": 0.9323292717670307
+  }
+}

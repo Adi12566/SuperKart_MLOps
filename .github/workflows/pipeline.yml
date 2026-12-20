@@ -1,0 +1,69 @@
+name: SuperKart MLOps Pipeline
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "artifacts/**"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  prepare-data:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Validate registered dataset
+        run: python scripts/validate_data.py
+      - name: Prepare train/test data
+        run: |
+          python -c "from scripts.data_prep import prepare_data; prepare_data('data/SuperKart.csv', 'artifacts/splits')"
+      - name: Upload train/test workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: train-test-splits
+          path: artifacts/splits/
+          if-no-files-found: error
+
+  train-evaluate:
+    needs: prepare-data
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Download train/test workflow artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: train-test-splits
+          path: artifacts/splits/
+      - name: Tune, evaluate, and save model
+        run: python scripts/train_model.py
+      - name: Commit updated model artifacts to main
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add artifacts/
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: refresh trained model [skip ci]"
+            git push
+          fi
