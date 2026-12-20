@@ -1,4 +1,4 @@
-# SuperKart Sales Prediction — MLOps Project
+# SuperKart Sales Prediction - MLOps Project
 
 ## Project scope
 This project predicts `Product_Store_Sales_Total` for a product-store record. The supplied dataset has no date or period column, so it cannot support genuine weekly, monthly, quarterly, or annual time-series forecasting. The model is a supervised regression solution using the available product and store attributes.
